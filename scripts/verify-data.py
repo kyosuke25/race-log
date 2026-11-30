@@ -160,24 +160,27 @@ expected = [
     (11074, 3915, 29.5),
     (4128, 1819, 100.9),
     (28027, 11267, 57.6),
+    (4108, 1737, 125.6),
 ]
 assert [(s['distance_m'],s['moving_s'],s['shoe_total_km']) for s in training['sessions']] == expected
-assert training['month']['training_km'] == 150.62
-assert training['month']['training_time_s'] == sum(s['moving_s'] for s in training['sessions']) == 62656
-assert training['month']['total_km_with_race'] == 193.08
+assert training['month']['through'] == '2026-11-30'
+assert training['month']['training_km'] == 154.73
+assert training['month']['training_time_s'] == sum(s['moving_s'] for s in training['sessions']) == 64393
+assert training['month']['total_km_with_race'] == 197.19
 assert training['month']['race']['shoe_total_km'] == r['shoe_total_km']
 assert training['month']['race']['elapsed_s'] == r['elapsed_s']
 assert training['month']['race']['pace_s_km'] == r['aggregates']['avg_pace_s_km']
-nov27, nov28, nov29 = training['sessions'][-3:]
+nov27, nov28, nov29, nov30 = training['sessions'][-4:]
 assert [sp['sec'] for sp in nov28['splits'][:4]] == [442, 444, 447, 434]
 assert [nov27['splits'][i]['sec'] for i in (2, 9)] == [332, 340]
 assert (nov29['avg_hr'], nov29['max_hr'], nov29['shoe']) == (132, 163, 'Nike Pegasus Plus 2')
 month_html = (root / 'public/training/2026-11.html').read_text()
 assert '<th scope="col">ムービングタイム／公式ネット</th>' in month_html
-assert '<dt>練習の累計ムービングタイム</dt><dd>17:24:16</dd>' in month_html
+assert '<dt>練習の累計ムービングタイム</dt><dd>17:53:13</dd>' in month_html
 assert '<td>3:57:48</td><td>5:38 /km</td>' in month_html
 assert nov29['track_id'] == '1795912879'
-assert [(s['slug'], s['start_time']) for s in training['sessions'][-7:]] == [
+assert (nov30['track_id'], nov30['start_time']) == ('1795991504', '07:31')
+assert [(s['slug'], s['start_time']) for s in training['sessions'][-8:]] == [
     ('2026-11-23-pm', '15:47'),
     ('2026-11-24-am', '07:24'),
     ('2026-11-25-am', '07:26'),
@@ -185,8 +188,9 @@ assert [(s['slug'], s['start_time']) for s in training['sessions'][-7:]] == [
     ('2026-11-27-am', '07:32'),
     ('2026-11-28-night', '17:11'),
     ('2026-11-29-am', '09:41'),
+    ('2026-11-30-am', '07:31'),
 ]
-assert training['month']['training_sessions'] == 18
+assert training['month']['training_sessions'] == 19
 assert training['gear']
 detail_labels = {
     'vo2max': ('VO2max', ''), 'aerobic_te': ('有酸素TE', ''),
