@@ -2,13 +2,16 @@
 (async () => {
   const status = document.getElementById('chart-status');
   try {
-    const response = await fetch('/training-2026-11.json');
+    const article = document.querySelector('article');
+    const {trainingMonth, trainingSlug} = article.dataset;
+    const ym = trainingMonth ?? trainingSlug?.slice(0, 7);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) throw new Error('Invalid training month');
+    const response = await fetch(`/training-${ym}.json`);
     if (!response.ok) throw new Error('Training data: ' + response.status);
     const training = await response.json();
     if (typeof Chart === 'undefined') throw new Error('Chart.js unavailable');
     const {draw} = window.RaceCharts;
-    const article = document.querySelector('article');
-    if (article.dataset.trainingMonth) {
+    if (trainingMonth) {
       const md = date => `${Number(date.slice(5,7))}/${Number(date.slice(8))}`;
       const bar = (id, entries, tick) => draw(id, [{label:'距離',data:entries.map(([,m])=>m/1000),borderColor:'#e2512a',backgroundColor:'#e2512ab0'}], {
         type:'bar',unit:'km',category:true,labels:entries.map(([date])=>date),xTick:tick,tooltipTitle:item=>tick(item.label)
@@ -19,7 +22,7 @@
       const days = Array.from({length:new Date(y, mo, 0).getDate()}, (_, i) => `${training.month.ym}-${String(i+1).padStart(2,'0')}`);
       bar('daily', days.map(date=>[date, training.month.daily_m[date] ?? 0]), md);
     } else {
-      const session = training.sessions.find(s=>s.slug===article.dataset.trainingSlug);
+      const session = training.sessions.find(s=>s.slug===trainingSlug);
       if (!session) throw new Error('Session not found');
       const series = (key,label,color) => ({label,data:session.series[key].map(([m,y])=>({x:m/1000,y})),borderColor:color});
       draw('pace',[series('pace','ペース（ムービングタイム基準）','#e2512a')],{unit:'分:秒 /km',reverse:true,paceAxis:true});

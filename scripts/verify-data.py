@@ -3,9 +3,12 @@
 import argparse
 import json
 import math
+import re
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
+training_charts_js = (root / 'public/training-charts.js').read_text()
+assert not re.search(r'training-\d{4}-\d{2}\.json', training_charts_js), 'Chart data must follow the page month'
 race = json.loads((root / 'public/data.json').read_text())
 training = json.loads((root / 'public/training-2026-11.json').read_text())
 december = json.loads((root / 'public/training-2026-12.json').read_text())
