@@ -109,7 +109,7 @@ def training_timeline(workout):
     return moving_distance, moving_rows
 
 
-def prepare(base, race, race_mode=False):
+def prepare(base, race, race_mode=False, *, ym='2026-11'):
     race_details = {}
     BASE = str(base)
     JST = datetime.timezone(datetime.timedelta(hours=9))
@@ -164,8 +164,9 @@ def prepare(base, race, race_mode=False):
             later += float(it['dis'])
 
     RACE_ID = '1794093775'  # Fukuoka Marathon 2026 -> race article, not a session page
-    official_seconds = sum(int(part) * 60 ** i for i, part in enumerate(reversed(race['net'].split(':'))))
-    official_pace = round(official_seconds / race['course_km'])
+    if race is not None:
+        official_seconds = sum(int(part) * 60 ** i for i, part in enumerate(reversed(race['net'].split(':'))))
+        official_pace = round(official_seconds / race['course_km'])
 
     def daypart_label(dt, dist_km):
         if dist_km >= 10:
@@ -200,7 +201,7 @@ def prepare(base, race, race_mode=False):
         if trackid in {
             '1794868431', '1795004813', '1795041402', '1795126819', '1795228002',
             '1795416468', '1795472674', '1795559161', '1795647160', '1795732373',
-            '1795853517', '1795912879',
+            '1795853517', '1795912879', '1796078085',
         }:
             start = datetime.datetime.fromtimestamp(int(t['start_time_unix']), JST)
         if race_mode:
@@ -386,18 +387,20 @@ def prepare(base, race, race_mode=False):
     if race_mode:
         return process(RACE_ID), race_details
 
-    nov = []
+    month_tracks = []
     for it in hist:
         st = int(it['end_time']) - int(it['run_time'])
         dt = datetime.datetime.fromtimestamp(st, JST)
-        if dt.year == 2026 and dt.month == 11:
-            nov.append((dt, it))
-    nov.sort(key=lambda x: x[0])
+        if dt.strftime('%Y-%m') == ym:
+            month_tracks.append((dt, it))
+    month_tracks.sort(key=lambda x: x[0])
 
     sessions = []
     race_entry = None
-    for dt, it in nov:
-        if it['trackid'] == RACE_ID:
+    for dt, it in month_tracks:
+        if it['trackid'] != RACE_ID:
+            sessions.append(process(it['trackid']))
+        elif race is not None:
             race_entry = {'date': dt.strftime('%Y-%m-%d'), 'weekday': '月火水木金土日'[dt.weekday()],
                           'distance_m': round(float(it['dis'])), 'elapsed_s': official_seconds,
                           'pace_s_km': official_pace,
@@ -405,13 +408,11 @@ def prepare(base, race, race_mode=False):
                           'shoe': gear_name.get(it.get('gearId')),
                           'shoe_total_km': round(shoe_total_after[it['trackid']] / 1000, 1) if it['trackid'] in shoe_total_after else None,
                           'shoe_target_km': round(float(gear_by_id_full[it['gearId']].get('targetDistanceM') or 0) / 1000) if it.get('gearId') in gear_by_id_full else None}
-        else:
-            sessions.append(process(it['trackid']))
 
     # monthly aggregates
     train_km = sum(s['distance_m'] for s in sessions) / 1000
     month = {
-        'ym': '2026-11',
+        'ym': ym,
         'through': sessions[-1]['date'] if sessions else None,
         'training_sessions': len(sessions),
         'training_km': round(train_km, 2),
@@ -437,7 +438,8 @@ def prepare(base, race, race_mode=False):
     # pickups among training
     if sessions:
         longest = max(sessions, key=lambda s: s['distance_m'])
-        fastest = min((s for s in sessions if s['distance_m'] >= 4000), key=lambda s: s['aggregates']['avg_pace_s_km'])
+        fastest = min((s for s in sessions if s['distance_m'] >= 4000),
+                      key=lambda s: s['aggregates']['avg_pace_s_km'], default=longest)
         month['pickup'] = {
             'longest_slug': longest['slug'],
             'fastest_slug': fastest['slug'],

@@ -8,7 +8,9 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 race = json.loads((root / 'public/data.json').read_text())
 training = json.loads((root / 'public/training-2026-11.json').read_text())
-sessions = [race['session'], *training['sessions']]
+december = json.loads((root / 'public/training-2026-12.json').read_text())
+training_sessions = [*training['sessions'], *december['sessions']]
+sessions = [race['session'], *training_sessions]
 
 def duration(seconds):
     return f'{seconds // 3600}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}'
@@ -24,9 +26,9 @@ def comment_items(items):
     return ''.join(f'<li>{html_esc(item)}</li>' for item in items)
 
 comments = json.loads((root / 'public/comments.json').read_text())['comments']
-training_slugs = [s['slug'] for s in training['sessions']]
+training_slugs = [s['slug'] for s in training_sessions]
 assert list(comments) == training_slugs, (list(comments), training_slugs)
-for session in training['sessions']:
+for session in training_sessions:
     comment = comments[session['slug']]
     assert list(comment) == ['menu', 'purpose', 'recap', 'good', 'next'], (session['slug'], list(comment))
     for key in ('menu', 'purpose', 'recap'):
@@ -133,6 +135,7 @@ def private_keys(value):
         for v in value: private_keys(v)
 private_keys(race)
 private_keys(training)
+private_keys(december)
 r = race['session']
 assert (r['distance_m'],r['elapsed_s'],r['avg_hr'],r['max_hr'],r['shoe_total_km'],r['shoe_target_km']) == (42457,14268,151,170,79.6,700)
 assert len(r['aggregates']['hr_zones']) == 6
@@ -192,6 +195,29 @@ assert [(s['slug'], s['start_time']) for s in training['sessions'][-8:]] == [
 ]
 assert training['month']['training_sessions'] == 19
 assert training['gear']
+dec1, = december['sessions']
+assert (dec1['distance_m'], dec1['moving_s'], dec1['shoe_total_km']) == (4012, 1665, 104.9)
+assert (dec1['slug'], dec1['track_id'], dec1['start_time']) == ('2026-12-01-am', '1796078085', '07:34')
+assert (dec1['elapsed_s'], dec1['avg_hr'], dec1['max_hr']) == (1763, 120, 133)
+assert (dec1['shoe'], dec1['shoe_target_km']) == ('NB 1080v15', 800)
+assert dec1['splits'] == [
+    {'km': 1, 'sec': 425, 'hr': 116.7},
+    {'km': 2, 'sec': 411, 'hr': 121.8},
+    {'km': 3, 'sec': 411, 'hr': 122.1},
+    {'km': 4, 'sec': 414, 'hr': 121.6},
+    {'km': 5, 'sec': 5, 'partial_m': 12, 'pace_s_km': 392, 'hr': 123.0},
+]
+december_month = december['month']
+assert (december_month['ym'], december_month['through']) == ('2026-12', '2026-12-01')
+assert december_month['training_sessions'] == 1
+assert december_month['training_km'] == december_month['total_km_with_race'] == 4.01
+assert december_month['training_time_s'] == sum(s['moving_s'] for s in december['sessions']) == 1665
+assert december_month['race'] is None
+december_html = (root / 'public/training/2026-12.html').read_text()
+assert '<th scope="col">ムービングタイム</th>' in december_html
+assert '<th scope="col">ムービングタイム／公式ネット</th>' not in december_html
+assert '<dt>練習の累計ムービングタイム</dt><dd>0:27:45</dd>' in december_html
+month_pages = {training['month']['ym']: month_html, december_month['ym']: december_html}
 detail_labels = {
     'vo2max': ('VO2max', ''), 'aerobic_te': ('有酸素TE', ''),
     'anaerobic_te': ('無酸素TE', ''), 'exercise_load': ('運動負荷', ''),
@@ -240,7 +266,8 @@ for s in sessions:
         assert f'<dt>ムービングタイム</dt><dd>{time}</dd>' in html, s['slug']
         assert f'<dt>平均ペース</dt><dd>{pace} /km</dd>' in html, s['slug']
         assert '平均ペースは経過時間基準。' not in html, s['slug']
-        row = next(row for row in month_html.split('</tr>') if f'href="/training/{s["slug"]}"' in row)
+        page = month_pages[s['date'][:7]]
+        row = next(row for row in page.split('</tr>') if f'href="/training/{s["slug"]}"' in row)
         assert f'<td>{time}</td><td>{pace} /km</td>' in row, s['slug']
         for split in s['splits']:
             suffix = f'（端数 {split["partial_m"]} m / {pace_text(split["sec"])}）' if 'partial_m' in split else ''
