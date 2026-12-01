@@ -221,6 +221,9 @@ assert '<th scope="col">ムービングタイム</th>' in december_html
 assert '<th scope="col">ムービングタイム／公式ネット</th>' not in december_html
 assert '<dt>練習の累計ムービングタイム</dt><dd>0:27:45</dd>' in december_html
 month_pages = {training['month']['ym']: month_html, december_month['ym']: december_html}
+month_breadcrumb = '<p class="breadcrumb"><a href="/training/">トレーニング一覧</a></p>'
+for ym, html in month_pages.items():
+    assert f'<main>{month_breadcrumb}<article data-training-month="{ym}">' in html, ym
 detail_labels = {
     'vo2max': ('VO2max', ''), 'aerobic_te': ('有酸素TE', ''),
     'anaerobic_te': ('無酸素TE', ''), 'exercise_load': ('運動負荷', ''),
