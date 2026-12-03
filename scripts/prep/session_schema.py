@@ -201,7 +201,7 @@ def prepare(base, race, race_mode=False, *, ym='2026-11'):
         if trackid in {
             '1794868431', '1795004813', '1795041402', '1795126819', '1795228002',
             '1795416468', '1795472674', '1795559161', '1795647160', '1795732373',
-            '1795853517', '1795912879', '1796078085', '1796164137', '1796250802',
+            '1795853517', '1795912879', '1796078085', '1796164137', '1796250802', '1796336555',
         }:
             start = datetime.datetime.fromtimestamp(int(t['start_time_unix']), JST)
         if race_mode:
@@ -374,7 +374,7 @@ def prepare(base, race, race_mode=False, *, ym='2026-11'):
             'calories': round(float(it['calorie'])) if it.get('calorie') else None,
             'ascent_m': it.get('altitude_ascend'),
             'descent_m': it.get('altitude_descend'),
-            'city': it.get('city') or ('江東区' if trackid == '1796164137' else ''),
+            'city': it.get('city') or ('江東区' if trackid in {'1796164137', '1796336555'} else ''),
             'shoe': gear_name.get(it.get('gearId')),
             'shoe_total_km': round(shoe_total_after[trackid] / 1000, 1) if trackid in shoe_total_after else None,
             'shoe_target_km': round(float(gear_by_id_full[it['gearId']].get('targetDistanceM') or 0) / 1000) if it.get('gearId') in gear_by_id_full else None,
