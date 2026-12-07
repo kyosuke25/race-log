@@ -131,6 +131,7 @@ if (!trainingFiles.length) throw new Error('No training month data found');
 const trainingMonths = await Promise.all(trainingFiles.map(async name =>
   JSON.parse(await readFile(new URL(`../public/${name}`, import.meta.url), 'utf8'))));
 const comments = JSON.parse(await readFile(new URL('../public/comments.json', import.meta.url), 'utf8')).comments;
+const km2 = meters => `${(Math.round(meters / 10) / 100).toFixed(2)} km`;
 const km1 = meters => `${(Math.round(meters / 100) / 10).toFixed(1)} km`; // 小数第一位（第二位で四捨五入）
 const distance = km1;
 const mdw = (date, weekday) => `${Number(date.slice(5, 7))}/${Number(date.slice(8))}（${weekday}）`;
@@ -187,13 +188,13 @@ for (const session of training.sessions) {
     url: `${SITE}/training/${session.slug}`,
     image: await renderOg(hero.file, session.slug, [
       ogDate(session.date),
-      `${(session.distance_m / 1000).toFixed(2)} km`,
+      km2(session.distance_m),
       avgPace(session.aggregates.avg_pace_s_km),
     ]),
   }) : '';
   await writeFile(new URL(`${session.slug}.html`, trainingDir), shell(title, `${back}<article data-training-slug="${esc(session.slug)}">
 ${hero ? hero.html : ''}<h1>${esc(title)}</h1><p class="date">${esc(session.start_time)}スタート</p>
-<section><h2>結果</h2><dl class="times">${metric('距離',['2026-12-04-am', '2026-12-05-pm', '2026-12-07-am'].includes(session.slug) ? `${(session.distance_m / 1000).toFixed(2)} km` : distance(session.distance_m))}${metric('ムービングタイム',duration(session.moving_s))}${metric('平均ペース',avgPace(session.aggregates.avg_pace_s_km))}</dl>
+<section><h2>結果</h2><dl class="times">${metric('距離',['2026-12-04-am', '2026-12-05-pm', '2026-12-07-am', '2026-12-08-am'].includes(session.slug) ? km2(session.distance_m) : distance(session.distance_m))}${metric('ムービングタイム',duration(session.moving_s))}${metric('平均ペース',avgPace(session.aggregates.avg_pace_s_km))}</dl>
 <dl class="metrics">${metric('平均心拍',`${session.avg_hr} bpm`)}${metric('最大心拍',`${session.max_hr} bpm`)}${metric('カロリー',`${session.calories.toLocaleString('ja-JP')} kcal`)}${metric('獲得標高',`${session.ascent_m} m`)}</dl>
 <dl class="gear">${metric('シューズ',session.shoe ?? '—')}${session.shoe == null ? '' : shoeMetric(session.shoe_total_km, session.shoe_target_km)}</dl><p class="note">平均ペースとスプリットはムービングタイム基準。</p></section>
 ${sessionDetails(session)}
