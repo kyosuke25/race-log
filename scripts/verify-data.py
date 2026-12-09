@@ -198,7 +198,9 @@ assert [(s['slug'], s['start_time']) for s in training['sessions'][-8:]] == [
 ]
 assert training['month']['training_sessions'] == 19
 assert training['gear']
-dec1, dec2, dec3, dec4, dec5, dec7, dec8, dec9 = december['sessions']
+expected_december = [(4012, 1665, 104.9), (4046, 1669, 129.6), (8822, 3379, 66.4), (4004, 1718, 108.9), (15239, 6332, 124.1), (4158, 1807, 128.3), (4175, 1740, 133.8), (7429, 2815, 73.8), (4213, 1806, 132.5)]
+assert [(s['distance_m'], s['moving_s'], s['shoe_total_km']) for s in december['sessions']] == expected_december
+dec1, dec2, dec3, dec4, dec5, dec7, dec8, dec9, dec10 = december['sessions']
 assert (dec1['distance_m'], dec1['moving_s'], dec1['shoe_total_km']) == (4012, 1665, 104.9)
 assert (dec1['slug'], dec1['track_id'], dec1['start_time']) == ('2026-12-01-am', '1796078085', '07:34')
 assert (dec1['elapsed_s'], dec1['avg_hr'], dec1['max_hr']) == (1763, 120, 133)
@@ -300,16 +302,20 @@ assert dec9['splits'][:7] == [
     {'km': 6, 'sec': 363, 'hr': 143.2},
     {'km': 7, 'sec': 401, 'hr': 126.3},
 ]
+assert (dec10['slug'], dec10['track_id'], dec10['start_time']) == ('2026-12-10-am', '1796855701', '07:35')
+assert (dec10['distance_m'], dec10['moving_s'], dec10['elapsed_s'], dec10['shoe_total_km']) == (4213, 1806, 1960, 132.5)
+assert (dec10['shoe'], dec10['shoe_target_km'], dec10['time_basis']) == ('NB 1080v15', 800, 'moving')
+assert dec10['splits'][:4] == [{'km': 1, 'sec': 429, 'hr': 106.5}, {'km': 2, 'sec': 419, 'hr': 114.8}, {'km': 3, 'sec': 432, 'hr': 114.1}, {'km': 4, 'sec': 436, 'hr': 113.7}]
 december_month = december['month']
-assert (december_month['ym'], december_month['through']) == ('2026-12', '2026-12-09')
-assert december_month['training_sessions'] == 8
-assert december_month['training_km'] == december_month['total_km_with_race'] == 51.88
-assert december_month['training_time_s'] == sum(s['moving_s'] for s in december['sessions']) == 21125
+assert (december_month['ym'], december_month['through']) == ('2026-12', '2026-12-10')
+assert december_month['training_sessions'] == 9
+assert december_month['training_km'] == december_month['total_km_with_race'] == 56.1
+assert december_month['training_time_s'] == sum(s['moving_s'] for s in december['sessions']) == 22931
 assert december_month['race'] is None
 december_html = (root / 'public/training/2026-12.html').read_text()
 assert '<th scope="col">ムービングタイム</th>' in december_html
 assert '<th scope="col">ムービングタイム／公式ネット</th>' not in december_html
-assert '<dt>練習の累計ムービングタイム</dt><dd>5:52:05</dd>' in december_html
+assert '<dt>練習の累計ムービングタイム</dt><dd>6:22:11</dd>' in december_html
 month_pages = {training['month']['ym']: month_html, december_month['ym']: december_html}
 month_breadcrumb = '<p class="breadcrumb"><a href="/training/">トレーニング一覧</a></p>'
 for ym, html in month_pages.items():
