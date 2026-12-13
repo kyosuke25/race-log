@@ -122,7 +122,7 @@ ${sessionDetails(raceSession)}
 <section aria-labelledby="graphs"><h2 id="graphs">グラフ</h2><p id="chart-status" role="status">グラフを読み込んでいます。</p><noscript><p>グラフの表示にはJavaScriptが必要です。<a href="data.json">計測データ</a></p></noscript>
 <div class="small-charts tiles">${chart('pace','ペース（/km）')}${chart('elevation','標高（m）')}${chart('hr','心拍（bpm）')}${chart('cadence','ケイデンス（spm）')}${chart('power','パワー（W）')}${chart('stance','接地時間（ms）')}</div>
 <figure class="yoy"><h3>前年比較（/km）</h3><p class="comparison">2025年 ${esc(d.yoy5k.total2025)} → 2026年 ${esc(d.yoy5k.total2026)}</p><div class="chart"><canvas id="yoy" role="img" aria-label="前年との5km区間平均ペース比較"></canvas></div></figure>
-</section></article>`, true, raceHead));
+</section></article>`, true, raceHead).replace('<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png">', ''));
 console.log('Generated fukuoka-2026.html from public/data.json');
 
 const trainingFiles = (await readdir(new URL('../public/', import.meta.url)))
@@ -131,6 +131,24 @@ if (!trainingFiles.length) throw new Error('No training month data found');
 const trainingMonths = await Promise.all(trainingFiles.map(async name =>
   JSON.parse(await readFile(new URL(`../public/${name}`, import.meta.url), 'utf8'))));
 const comments = JSON.parse(await readFile(new URL('../public/comments.json', import.meta.url), 'utf8')).comments;
+const extraRaces = await Promise.all(['fujisan-2026'].map(async slug =>
+  JSON.parse(await readFile(new URL(`../public/${slug}.json`, import.meta.url), 'utf8'))));
+const commentListForRace = items => `<ul>${items.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`;
+for (const race of extraRaces) {
+  const session = trainingMonths.flatMap(t => t.sessions).find(s => s.track_id === '1797120481');
+  if (!session) throw new Error(`Missing watch session for ${race.slug}`);
+  const c = JSON.parse(await readFile(new URL(`../public/${race.slug}-comments.json`, import.meta.url), 'utf8'));
+  const hero = await heroAsset('races', race.slug);
+  const head = hero ? socialHead({title:race.race, url:`${SITE}/${race.slug}`, image:await renderOg(hero.file, race.slug, [ogDate(race.iso_date), `${race.course_km} km`, `${paceText(clockSeconds(race.net) / race.course_km)} /km`])}) : '';
+  await writeFile(new URL(`../public/${race.slug}.html`, import.meta.url), shell(race.race, `<article data-training-slug="${esc(session.slug)}">
+${hero ? hero.html : ''}<h1>${esc(race.race)}</h1><p class="date">${esc(race.date)}</p>
+<section aria-labelledby="about"><h2 id="about">大会について</h2><ul class="facts"><li>第15回富士山マラソン</li><li>2026年12月13日（日）9:00スタート、山梨県富士河口湖町</li><li>船津浜平浜駐車場をスタート・フィニッシュとする、日本陸連公認の河口湖・西湖周回コース</li><li>フルマラソン参加者 7,498人、制限時間6時間</li></ul></section>
+<section aria-labelledby="results"><h2 id="results">結果</h2><dl class="times">${metric('距離',`${race.course_km} km`)}${metric('ネットタイム',race.net)}${metric('総合順位','3103位')}${metric('スタートライン通過','9:08:03')}${metric('フィニッシュ','14:06:22')}${metric('前半',race.first_half)}${metric('後半',race.second_half)}</dl>
+<h3>公式スプリット</h3><div class="table-scroll" tabindex="0" role="region" aria-label="公式スプリット"><table><thead><tr><th scope="col">区間</th><th scope="col">通過時刻</th><th scope="col">区間タイム</th><th scope="col">区間ペース /km</th></tr></thead><tbody>${race.splits.map(s=>`<tr><th scope="row">${esc(s.range)}</th><td>${esc(s.clock)}</td><td>${esc(s.time)}</td><td>${esc(s.pace)}</td></tr>`).join('')}</tbody></table></div>
+<h3>参考値</h3><dl class="metrics">${metric('平均心拍',session.avg_hr+' bpm')}${metric('最大心拍',session.max_hr+' bpm')}${metric('平均ケイデンス',session.aggregates.cadence_avg+' spm')}${metric('消費カロリー',session.calories.toLocaleString('ja-JP')+' kcal')}</dl><dl class="gear">${metric('シューズ',session.shoe)}${shoeMetric(session.shoe_total_km,session.shoe_target_km)}</dl><p class="note">スプリットは公式記録。グラフはウォッチの経過時間とGPS距離を使用。結果は公式ネットタイム。</p></section>
+${sessionDetails(session)}<section aria-labelledby="graphs"><h2 id="graphs">グラフ</h2><p id="chart-status" role="status">グラフを読み込んでいます。</p><noscript><p>グラフの表示にはJavaScriptが必要です。</p></noscript><div class="small-charts tiles">${chart('pace','ペース（/km）')}${chart('elevation','標高（m）')}${chart('hr','心拍（bpm）')}${chart('cadence','ケイデンス（spm）')}${chart('power','パワー（W）')}${chart('stance','接地時間（ms）')}</div></section>
+<section class="manager-comments"><h2>マネージャーのコメント</h2><h3>Menu</h3><p class="comment-menu">${esc(c.menu)}</p><h3>Purpose</h3><p class="comment-purpose">${esc(c.purpose)}</p><h3>Recap</h3><p class="comment-recap">${esc(c.recap)}</p><h3>Good</h3><div class="comment-good">${commentListForRace(c.good)}</div><h3>Next</h3><div class="comment-next">${commentListForRace(c.next)}</div></section></article>`, 'fuji-charts.js', head));
+}
 const km2 = meters => `${(Math.round(meters / 10) / 100).toFixed(2)} km`;
 const km1 = meters => `${(Math.round(meters / 100) / 10).toFixed(1)} km`; // 小数第一位（第二位で四捨五入）
 const distance = km1;
@@ -147,7 +165,7 @@ await mkdir(trainingDir, {recursive: true});
 const monthIndex = `<ul class="posts">${trainingMonths.map(({month}) => `<li><a href="/training/${esc(month.ym)}">${esc(month.ym)}</a></li>`).join('')}</ul>`;
 const backToTraining = '<p class="breadcrumb"><a href="/training/">トレーニング一覧</a></p>';
 await writeFile(new URL('index.html', trainingDir), shell('トレーニング記録', `<h1>トレーニング記録</h1>${monthIndex}`));
-await writeFile(new URL('../public/index.html', import.meta.url), shell('ホーム', `<div class="hero"><p class="eyebrow">Running log</p><h1>Pace Notes</h1><p class="lede">走った距離と数字の記録</p></div><section><h2>レース</h2><ul class="posts"><li><a href="fukuoka-2026.html">${esc(m.race)} ― ${esc(date)} / ネット ${esc(m.net)}</a></li></ul></section><section><h2>トレーニング記録</h2>${monthIndex}</section>`));
+await writeFile(new URL('../public/index.html', import.meta.url), shell('ホーム', `<div class="hero"><p class="eyebrow">Running log</p><h1>Pace Notes</h1><p class="lede">走った距離と数字の記録</p></div><section><h2>レース</h2><ul class="posts">${extraRaces.map(r => `<li><a href="/${esc(r.slug)}">${esc(r.race)} ― ${esc(r.date.replace(/（.*）/, ''))} / ネット ${esc(r.net)}</a></li>`).join('')}<li><a href="fukuoka-2026.html">${esc(m.race)} ― ${esc(date)} / ネット ${esc(m.net)}</a></li></ul></section><section><h2>トレーニング記録</h2>${monthIndex}</section>`).replace('<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png">', ''));
 for (const training of trainingMonths) {
 const month = training.month;
 const back = `<p class="breadcrumb"><a href="/training/${esc(month.ym)}">${esc(month.ym)}</a></p>`;
